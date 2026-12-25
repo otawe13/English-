@@ -67,11 +67,49 @@ jobs:
         working-directory: ${{ steps.locate.outputs.project_dir }}
         run: ./gradlew --no-daemon assembleDebug
 
+      - name: Locate APK
+        id: apk
+        working-directory: ${{ steps.locate.outputs.project_dir }}
+        run: |
+          set -euo pipefail
+          APK="$(find . -type f -path '*/build/outputs/apk/debug/*.apk' -print -quit)"
+          if [ -z "$APK" ]; then
+            echo "::error::No debug APK was produced."
+            exit 1
+          fi
+          echo "path=$GITHUB_WORKSPACE/${{ steps.locate.outputs.project_dir }}/$APK" >> "$GITHUB_OUTPUT"
+          ls -lh "$APK"
+
+      - name: Install and launch on Android 15 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: |
+            set -euo pipefail
+            adb install "${{ steps.apk.outputs.path }}"
+            adb shell monkey -p com.aistudio.englishos.vkmzqp -c android.intent.category.LAUNCHER 1
+            sleep 12
+            adb shell pidof com.aistudio.englishos.vkmzqp
+            adb logcat -d -t 2000 > englishos-emulator-log.txt
+
+      - name: Upload emulator log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: EnglishOS-emulator-log
+          path: englishos-emulator-log.txt
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Upload APK
         if: success()
         uses: actions/upload-artifact@v4
         with:
           name: EnglishOS-Android-debug
-          path: ${{ steps.locate.outputs.project_dir }}/**/build/outputs/apk/debug/*.apk
+          path: ${{ steps.apk.outputs.path }}
           if-no-files-found: error
           retention-days: 14
