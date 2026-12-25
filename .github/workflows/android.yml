@@ -49,6 +49,20 @@ jobs:
           echo "Using Gradle project: $PROJECT_DIR"
           ls -la "$PROJECT_DIR"
 
+      - name: Create temporary debug signing key
+        working-directory: ${{ steps.locate.outputs.project_dir }}
+        run: |
+          set -euo pipefail
+          if [ ! -f debug.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -keypass android \
+              -alias androiddebugkey \
+              -dname "CN=Android Debug,O=Android,C=US" \
+              -keyalg RSA -keysize 2048 -validity 10000
+          fi
+
       - name: Build debug APK
         working-directory: ${{ steps.locate.outputs.project_dir }}
         run: ./gradlew --no-daemon assembleDebug
