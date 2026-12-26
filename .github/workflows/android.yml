@@ -73,8 +73,8 @@ jobs:
             echo "::error::No debug APK was produced."
             exit 1
           fi
-          APK_PATH="$GITHUB_WORKSPACE/${{ steps.locate.outputs.project_dir }}/$APK"
-          APP_ID="$(apkanalyzer manifest application-id "$APK_PATH")"
+          APK_PATH="$GITHUB_WORKSPACE/$APK"
+          APP_ID="com.aistudio.englishos.vkmzqp"
           echo "path=$APK_PATH" >> "$GITHUB_OUTPUT"
           echo "application_id=$APP_ID" >> "$GITHUB_OUTPUT"
           echo "APK: $APK_PATH"
